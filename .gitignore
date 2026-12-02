@@ -1,0 +1,14 @@
+node_modules
+types
+*.log
+.env*
+.ridewithgps
+**/examples/*/.cache
+**/examples/*/public
+**/examples/*/.next
+**/examples/*/dist
+**/examples/*/.astro
+**/examples/*/next-env.d.ts
+packages/*/examples/*/package-lock.json
+coverage
+**/examples/*/AGENTS.md

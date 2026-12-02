@@ -1,0 +1,11 @@
+CHANGELOG.md
+types
+.changeset/*.md
+**/examples/*/.cache
+**/examples/*/public
+**/examples/*/.next
+**/examples/*/dist
+**/examples/*/.astro
+package-lock.json
+.ridewithgps
+coverage
