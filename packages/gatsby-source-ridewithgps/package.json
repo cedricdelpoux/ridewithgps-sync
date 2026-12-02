@@ -1,60 +1,75 @@
 {
   "name": "gatsby-source-ridewithgps",
   "version": "0.1.0",
-  "description": "Gatsby plugin to use RideWithGPS routes as a data source",
+  "description": "Gatsby plugin to use Ride with GPS routes and activities as a data source",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/cedricdelpoux/gatsby-source-ridewithgps.git"
+    "url": "git+https://github.com/cedricdelpoux/ridewithgps-sync.git",
+    "directory": "packages/gatsby-source-ridewithgps"
   },
-  "author": "Cédric Delpoux",
+  "homepage": "https://github.com/cedricdelpoux/ridewithgps-sync/tree/main/packages/gatsby-source-ridewithgps#readme",
+  "bugs": {
+    "url": "https://github.com/cedricdelpoux/ridewithgps-sync/issues"
+  },
+  "funding": [
+    {
+      "type": "github",
+      "url": "https://github.com/sponsors/cedricdelpoux"
+    },
+    {
+      "type": "ko-fi",
+      "url": "https://ko-fi.com/cedricdelpoux"
+    },
+    {
+      "type": "thanks.dev",
+      "url": "https://thanks.dev/u/gh/cedricdelpoux"
+    },
+    {
+      "type": "paypal",
+      "url": "https://paypal.me/cedricdelpoux"
+    }
+  ],
+  "author": {
+    "name": "Cédric Delpoux",
+    "email": "cedric.delpoux@gmail.com",
+    "url": "https://cedricdelpoux.fr/en"
+  },
   "license": "MIT",
-  "private": false,
   "keywords": [
     "gatsby",
     "gatsby-plugin",
     "gatsby-source",
-    "ridewithgps"
+    "gatsby-source-plugin",
+    "ridewithgps",
+    "routes",
+    "activities",
+    "activities"
   ],
   "main": "index.js",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.12"
   },
   "files": [
     "gatsby-node.js",
-    "scripts",
-    "utils",
-    "docs"
+    "index.js",
+    "utils"
   ],
   "dependencies": {
-    "inquirer": "^8.2.0"
+    "ridewithgps-sync": "^1.0.0"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
-    "eslint": "^9.39.5",
-    "eslint-config-prettier": "^10.1.8",
-    "globals": "^14.0.0",
-    "husky": "^9.1.7",
-    "lint-staged": "^16.4.0",
-    "prettier": "3.9.6"
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "peerDependencies": {
     "gatsby": ">=3.0.0"
   },
   "scripts": {
-    "lint": "eslint *.js scripts utils test",
-    "test": "node --test",
-    "prepublishOnly": "yarn lint && yarn test",
-    "prepare": "husky"
+    "lint": "eslint .",
+    "test": "vitest run --coverage",
+    "prepublishOnly": "npm run lint && npm test"
   },
   "bin": {
-    "gatsby-source-ridewithgps-token": "scripts/token.js"
-  },
-  "lint-staged": {
-    "*.js": [
-      "eslint"
-    ],
-    "*.{css,js,md}": [
-      "prettier --write"
-    ]
+    "gatsby-source-ridewithgps-token": "utils/generate-token.js"
   }
 }

@@ -1,129 +1,160 @@
 <div align="center">
   <h1>gatsby-source-ridewithgps</h1>
   <br/>
+  <p>
+    <img src="./logo.svg" alt="gatsby-source-ridewithgps" height="100px">
+  </p>
+  <br/>
 
-[![Npm version][badge-npm]][npm]
-[![Npm downloads][badge-npm-dl]][npm]
-[![MIT license][badge-licence]](./LICENCE.md)
-[![PRs welcome][badge-prs-welcome]](#contributing)
+[![Npm][badge-npm]][npm]
+[![Build Status][badge-build]][actions]
+[![Coverage][badge-coverage]][codecov]
+[![Downloads][badge-downloads]][npm]
+[![PRs welcome][badge-prs]][contributing]
+[![MIT license][badge-licence]][licence]
+[![Sponsor][badge-sponsor]][sponsor]
 
 </div>
 
 ---
 
-Gatsby plugin to use the routes of your RideWithGPS account as a data source
+Gatsby plugin to use Ride with GPS routes and activities as a data source
 
-> Requires Node 20 or later.
+The fetching, the incremental sync and the [store](https://github.com/cedricdelpoux/ridewithgps-sync/tree/main/packages/ridewithgps-sync#store) are done by [ridewithgps-sync](https://github.com/cedricdelpoux/ridewithgps-sync/tree/main/packages/ridewithgps-sync), which works without Gatsby too. This plugin turns what it stores into Gatsby nodes.
 
 ## Usage
 
-1. Download `gatsby-source-ridewithgps` from the NPM registry:
+1. Download `gatsby-source-ridewithgps` from the npm registry. It requires Node.js 22.12 or later.
 
 ```shell
-yarn add gatsby-source-ridewithgps
+npm install gatsby-source-ridewithgps
 ```
 
-2. [Generate a token](./docs/token.md)
+2. Create the credentials
 
-The package needs 2 `.env` variables:
-
-```dotenv
-RWGPS_API_KEY=your_api_key
-RWGPS_AUTH_TOKEN=your_auth_token
-```
-
-Create an API client on the [RideWithGPS API clients page][rwgps-api-clients]
-to get the API key, then open a terminal at the root of your project and type:
+The sync needs 2 `.env` variables, created by a command: see the [token generation](https://github.com/cedricdelpoux/ridewithgps-sync/tree/main/packages/ridewithgps-sync#token-generation) of `ridewithgps-sync`.
 
 ```shell
-gatsby-source-ridewithgps-token
+npx gatsby-source-ridewithgps-token
 ```
 
-3. [Add the plugin](./docs/options.md) in your `gatsby-config.js` file
+3. Add the plugin in your `gatsby-config.js` file
 
 ```js
 require("dotenv").config()
 
 module.exports = {
-    plugins: [
-        {
-            resolve: "gatsby-source-ridewithgps",
-            options: {
-                apiKey: process.env.RWGPS_API_KEY,
-                authToken: process.env.RWGPS_AUTH_TOKEN,
-            },
+  plugins: [
+    {
+      resolve: "gatsby-source-ridewithgps",
+      options: {
+        apiKey: process.env.RWGPS_API_KEY,
+        authToken: process.env.RWGPS_AUTH_TOKEN,
+        // Where the routes and the activities are kept, relative to the site
+        storeDir: ".ridewithgps",
+        // For a better stack trace of an error that stops the build
+        debug: false,
+        routes: {
+          // Also source the routes you pinned, those of other users included
+          withPinned: false,
+          // Add your own fields to every route
+          extend: ({route}) => {
+            route.isGravel = route.activity_types.includes("cycling:gravel")
+          },
         },
-    ],
+        // `false` leaves your recorded activities out
+        activities: {
+          // Add your own fields to every activity
+          extend: ({activity}) => {
+            activity.isLong = activity.distance > 100000
+          },
+        },
+      },
+    },
+  ],
 }
 ```
 
-That's it!
+When `apiKey` or `authToken` is missing, the plugin warns and creates no node, so that a site still builds without credentials. The options are those of [ridewithgps-sync](https://github.com/cedricdelpoux/ridewithgps-sync/tree/main/packages/ridewithgps-sync#options) with `routes.withPinned` for `withPinned` and `activities: false` for `withActivities: false`. Changing one of them downloads everything again on the next build.
 
-## Data
+## Nodes
 
-The plugin creates one `RideWithGpsRoute` node per route of your account, with
-a `coordinates` field holding the track as `[longitude, latitude]` pairs, the
-same shape as `gatsby-source-strava`. The GraphQL type is declared by the
-plugin, so your queries work even before the first route is fetched.
+The plugin creates one `RideWithGpsRoute` node per route and one `RideWithGpsActivity` node per recorded activity (the API calls them trips), each with a `coordinates` field holding the track as `[longitude, latitude]` pairs. Both types are declared by the plugin, so your queries work before the first item is fetched.
 
 ```graphql
 query {
-    allRideWithGpsRoute(sort: {created_at: DESC}) {
-        nodes {
-            id
-            name
-            distance
-            elevation_gain
-            private
-            html_url
-            created_at(formatString: "YYYY-MM-DD")
-            coordinates
-        }
+  allRideWithGpsRoute(sort: {created_at: DESC}) {
+    nodes {
+      id
+      name
+      distance
+      elevation_gain
+      private
+      html_url
+      created_at(formatString: "YYYY-MM-DD")
+      coordinates
     }
+  }
+  allRideWithGpsActivity(sort: {departed_at: DESC}) {
+    nodes {
+      id
+      name
+      activity_type
+      distance
+      moving_time
+      departed_at(formatString: "YYYY-MM-DD")
+      coordinates
+    }
+  }
 }
 ```
 
-Read the [queries](./docs/queries.md) documentation for every field.
+Every other field Ride with GPS returns is available too: `locality`, `country_code`, `terrain`, `difficulty`, `avg_speed`, `avg_hr`, `avg_watts` and so on. `track_points` stay out of the nodes: `coordinates` carries what a map needs.
 
-## Store
+## Outside a build
 
-Your routes are downloaded once and kept in a `.ridewithgps` directory next to
-your `gatsby-config.js`, not in the Gatsby cache. A build only downloads the
-routes created or updated since the previous one, and drops the deleted ones,
-even after a `gatsby clean` or on a fresh continuous integration checkout.
+`getRoutes`, `hasRouteChanges`, `verifyWebhookSignature` and `normalizeRoute` are exported for the code that is not a Gatsby build, such as a [webhook function](https://github.com/cedricdelpoux/ridewithgps-sync/tree/main/packages/ridewithgps-sync#webhook). A serverless function has to keep its store in a writable directory:
 
-## Commands
+```js
+const {getRoutes} = require("gatsby-source-ridewithgps")
 
-| Command                           | What it does                                     |
-| --------------------------------- | ------------------------------------------------ |
-| `gatsby-source-ridewithgps-token` | Creates the authentication token the plugin uses |
+const routes = await getRoutes({
+  apiKey: process.env.RWGPS_API_KEY,
+  authToken: process.env.RWGPS_AUTH_TOKEN,
+  storeDir: "/tmp/.ridewithgps",
+})
+```
 
-## Documentation
+## Support this project
 
-- [Options](./docs/options.md), everything you can configure
-- [Token](./docs/token.md), creating the authentication token
-- [Store](./docs/store.md), where your routes live and when they are fetched
-- [Queries](./docs/queries.md), the fields of a route node
-- [Webhook](./docs/webhook.md), rebuilding your site when a route changes
+<p align="center">
+  <a href="https://github.com/cedricdelpoux"><img src="https://images.weserv.nl/?url=github.com/cedricdelpoux.png&w=128&h=128&fit=cover&mask=circle" width="64" height="64" alt="Cédric Delpoux"></a>
+</p>
 
-## Contributing
+<p align="center">
+  Hi, I'm <a href="https://cedricdelpoux.fr/en">Cédric</a>.<br>
+  Between my three kids, I maintain <a href="https://github.com/cedricdelpoux?tab=repositories">open source projects</a> during my free time.<br>
+  If my work is useful to you, a star, a one-time tip or a monthly sponsorship all help a lot.<br>
+  Thank you very much!
+</p>
 
-- ⇄ Pull/Merge requests and ★ Stars are always welcome.
-- For bugs and feature requests, please [create an issue][github-issue].
-
-## Changelog
-
-See [CHANGELOG](./CHANGELOG.md)
-
-## License
-
-This project is licensed under the MIT License - see the
-[LICENCE](./LICENCE.md) file for details
+<p align="center">
+  <a href="https://thanks.dev/u/gh/cedricdelpoux"><img src="https://img.shields.io/badge/thanks.dev-000000?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyMCI%2BPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNiIgZD0iTTkgMkM2IDIgNS41IDMgNS41IDUuNVY4QzUuNSA5LjMgNC41IDEwIDIgMTBDNC41IDEwIDUuNSAxMC43IDUuNSAxMlYxNC41QzUuNSAxNyA2IDE4IDkgMThNMTUgMkMxOCAyIDE4LjUgMyAxOC41IDUuNVY4QzE4LjUgOS4zIDE5LjUgMTAgMjIgMTBDMTkuNSAxMCAxOC41IDEwLjcgMTguNSAxMlYxNC41QzE4LjUgMTcgMTggMTggMTUgMTgiLz48L3N2Zz4%3D" alt="thanks.dev"></a>
+  <a href="https://github.com/sponsors/cedricdelpoux"><img src="https://img.shields.io/badge/GitHub%20Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="GitHub Sponsors"></a>
+  <a href="https://ko-fi.com/cedricdelpoux"><img src="https://img.shields.io/badge/Ko--fi-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white" alt="Ko-fi"></a>
+  <a href="https://paypal.me/cedricdelpoux"><img src="https://img.shields.io/badge/PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="PayPal"></a>
+</p>
 
 [badge-npm]: https://img.shields.io/npm/v/gatsby-source-ridewithgps.svg?style=flat-square
-[badge-npm-dl]: https://img.shields.io/npm/dt/gatsby-source-ridewithgps.svg?style=flat-square
+[badge-downloads]: https://img.shields.io/npm/dt/gatsby-source-ridewithgps.svg?style=flat-square
+[badge-build]: https://img.shields.io/github/actions/workflow/status/cedricdelpoux/ridewithgps-sync/ci.yml?branch=main&style=flat-square
+[badge-coverage]: https://img.shields.io/codecov/c/github/cedricdelpoux/ridewithgps-sync/main.svg?flag=gatsby-source-ridewithgps&style=flat-square
+[badge-prs]: https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square
 [badge-licence]: https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square
-[badge-prs-welcome]: https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square
-[npm]: https://www.npmjs.org/package/gatsby-source-ridewithgps
-[github-issue]: https://github.com/cedricdelpoux/gatsby-source-ridewithgps/issues/new
-[rwgps-api-clients]: https://ridewithgps.com/api/api_clients
+[badge-sponsor]: https://img.shields.io/badge/sponsor-%E2%99%A5-ea4aaa.svg?style=flat-square
+[npm]: https://www.npmjs.com/package/gatsby-source-ridewithgps
+[actions]: https://github.com/cedricdelpoux/ridewithgps-sync/actions/workflows/ci.yml
+[codecov]: https://app.codecov.io/gh/cedricdelpoux/ridewithgps-sync/tree/main/packages/gatsby-source-ridewithgps
+[contributing]: https://github.com/cedricdelpoux/ridewithgps-sync/blob/main/CONTRIBUTING.md
+[licence]: https://github.com/cedricdelpoux/ridewithgps-sync/blob/main/LICENCE.md
+[sponsor]: #support-this-project

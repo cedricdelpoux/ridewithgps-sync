@@ -2,13 +2,16 @@ const RIDEWITHGPS_URL = "https://ridewithgps.com"
 
 // RideWithGPS documents neither a rate limit nor `Retry-After`, hence these
 // delays when a 429 names no wait of its own
-const RATE_LIMIT_RETRY_DELAYS_MS = [5000, 15000, 30000, 60000]
+export const RATE_LIMIT_RETRY_DELAYS_MS = [5000, 15000, 30000, 60000]
 
 const HTTP_TOO_MANY_REQUESTS = 429
 
-const NETWORK_ERROR_CODE = "network"
+export const NETWORK_ERROR_CODE = "network"
 
-class RideWithGpsError extends Error {
+export class RideWithGpsError extends Error {
+  /**
+   * @param {{message: string, status?: number | null, code?: string | null}} params
+   */
   constructor({message, status = null, code = null}) {
     super(message)
 
@@ -41,19 +44,23 @@ const readErrorMessage = async (response) => {
   return response.statusText
 }
 
+/**
+ * @param {{path: string, method?: string, headers?: object, query?: object, body?: object, logger?: import("./options.js").Logger, retryDelaysMs?: number[]}} params
+ */
 const requestRideWithGps = async ({
   path,
   method = "GET",
   headers = {},
   query = {},
   body,
-  reporter,
+  logger,
+  retryDelaysMs = RATE_LIMIT_RETRY_DELAYS_MS,
 }) => {
   const url = new URL(path, RIDEWITHGPS_URL)
 
-  Object.entries(query).forEach(([name, value]) => {
+  for (const [name, value] of Object.entries(query)) {
     url.searchParams.set(name, value)
-  })
+  }
 
   for (let attempt = 0; ; attempt++) {
     let response
@@ -74,17 +81,13 @@ const requestRideWithGps = async ({
       })
     }
 
-    const hasRetriesLeft = attempt < RATE_LIMIT_RETRY_DELAYS_MS.length
+    if (
+      response.status === HTTP_TOO_MANY_REQUESTS &&
+      attempt < retryDelaysMs.length
+    ) {
+      const waitMs = getRetryAfterMs(response) || retryDelaysMs[attempt]
 
-    if (response.status === HTTP_TOO_MANY_REQUESTS && hasRetriesLeft) {
-      const waitMs =
-        getRetryAfterMs(response) || RATE_LIMIT_RETRY_DELAYS_MS[attempt]
-
-      if (reporter) {
-        reporter.warn(
-          `source-ridewithgps: Rate limited, retrying in ${Math.ceil(waitMs / 1000)}s`
-        )
-      }
+      logger?.warn(`Rate limited, retrying in ${Math.ceil(waitMs / 1000)}s`)
 
       await sleep(waitMs)
 
@@ -102,12 +105,21 @@ const requestRideWithGps = async ({
   }
 }
 
-const createRideWithGpsClient = ({apiKey, authToken, reporter}) => {
+/**
+ * @param {{apiKey: string, authToken: string, logger?: import("./options.js").Logger, retryDelaysMs?: number[]}} params
+ */
+export const createRideWithGpsClient = ({
+  apiKey,
+  authToken,
+  logger,
+  retryDelaysMs,
+}) => {
   const getAuthenticated = (path, query) =>
     requestRideWithGps({
       path,
       query,
-      reporter,
+      logger,
+      retryDelaysMs,
       headers: {
         "x-rwgps-api-key": apiKey,
         "x-rwgps-auth-token": authToken,
@@ -115,18 +127,25 @@ const createRideWithGpsClient = ({apiKey, authToken, reporter}) => {
     })
 
   return {
-    fetchSync: ({since}) =>
-      getAuthenticated("/api/v1/sync.json", {since, assets: "routes"}),
+    fetchSync: ({since, assets = "routes"}) =>
+      getAuthenticated("/api/v1/sync.json", {since, assets}),
 
     fetchRoute: async (routeId) =>
       (await getAuthenticated(`/api/v1/routes/${routeId}.json`)).route,
+
+    fetchTrip: async (activityId) =>
+      (await getAuthenticated(`/api/v1/trips/${activityId}.json`)).trip,
 
     fetchCurrentUser: async () =>
       (await getAuthenticated("/api/v1/users/current.json")).user,
   }
 }
 
-const createAuthToken = async ({apiKey, email, password}) => {
+/**
+ * @param {{apiKey: string, email: string, password: string}} params
+ * @returns {Promise<string>} The authentication token
+ */
+export const createAuthToken = async ({apiKey, email, password}) => {
   const response = await requestRideWithGps({
     path: "/api/v1/auth_tokens.json",
     method: "POST",
@@ -135,11 +154,4 @@ const createAuthToken = async ({apiKey, email, password}) => {
   })
 
   return response.auth_token.auth_token
-}
-
-module.exports = {
-  NETWORK_ERROR_CODE,
-  RideWithGpsError,
-  createAuthToken,
-  createRideWithGpsClient,
 }

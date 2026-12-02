@@ -1,0 +1,86 @@
+{
+  "name": "ridewithgps-sync",
+  "version": "1.0.0",
+  "description": "Local cache of your Ride with GPS routes and activities: incremental sync, coordinates, webhook helpers, CLI",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cedricdelpoux/ridewithgps-sync.git",
+    "directory": "packages/ridewithgps-sync"
+  },
+  "homepage": "https://github.com/cedricdelpoux/ridewithgps-sync/tree/main/packages/ridewithgps-sync#readme",
+  "bugs": {
+    "url": "https://github.com/cedricdelpoux/ridewithgps-sync/issues"
+  },
+  "funding": [
+    {
+      "type": "github",
+      "url": "https://github.com/sponsors/cedricdelpoux"
+    },
+    {
+      "type": "ko-fi",
+      "url": "https://ko-fi.com/cedricdelpoux"
+    },
+    {
+      "type": "thanks.dev",
+      "url": "https://thanks.dev/u/gh/cedricdelpoux"
+    },
+    {
+      "type": "paypal",
+      "url": "https://paypal.me/cedricdelpoux"
+    }
+  ],
+  "author": {
+    "name": "Cédric Delpoux",
+    "email": "cedric.delpoux@gmail.com",
+    "url": "https://cedricdelpoux.fr/en"
+  },
+  "license": "MIT",
+  "keywords": [
+    "ridewithgps",
+    "ride-with-gps",
+    "routes",
+    "activities",
+    "activities",
+    "gps",
+    "cycling",
+    "sync"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./index.js"
+    },
+    "./store": {
+      "types": "./types/store.d.ts",
+      "default": "./store.js"
+    },
+    "./webhook": {
+      "types": "./types/webhook.d.ts",
+      "default": "./webhook.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "store.js",
+    "webhook.js",
+    "bin",
+    "lib",
+    "types"
+  ],
+  "bin": {
+    "ridewithgps-sync": "bin/sync.js",
+    "ridewithgps-sync-token": "bin/generate-token.js"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "tsc",
+    "lint": "eslint . && tsc --noEmit",
+    "test": "vitest run --coverage",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm run lint && npm test"
+  }
+}
