@@ -1,0 +1,29 @@
+{
+  "name": "gatsby-source-ridewithgps-example",
+  "private": true,
+  "scripts": {
+    "build": "NODE_OPTIONS=--no-deprecation gatsby build",
+    "clean": "gatsby clean",
+    "dev": "NODE_OPTIONS=--no-deprecation gatsby develop -p 8119",
+    "start": "NODE_OPTIONS=--no-deprecation gatsby develop -p 8119",
+    "serve": "NODE_OPTIONS=--no-deprecation gatsby serve -p 8119",
+    "token": "../../utils/generate-token.js"
+  },
+  "dependencies": {
+    "gatsby": "^5.14.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "allowScripts": {
+    "sharp": true,
+    "lmdb": false,
+    "@parcel/watcher": false,
+    "core-js": false,
+    "core-js-pure": false,
+    "es5-ext": false,
+    "gatsby": false,
+    "gatsby-cli": false,
+    "msgpackr-extract": false,
+    "fsevents": false
+  }
+}
