@@ -1,0 +1,80 @@
+{
+  "name": "astro-loader-ridewithgps",
+  "version": "1.0.0",
+  "description": "Astro content loader to use Ride with GPS routes and activities as a data source",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cedricdelpoux/ridewithgps-sync.git",
+    "directory": "packages/astro-loader-ridewithgps"
+  },
+  "homepage": "https://github.com/cedricdelpoux/ridewithgps-sync/tree/main/packages/astro-loader-ridewithgps#readme",
+  "bugs": {
+    "url": "https://github.com/cedricdelpoux/ridewithgps-sync/issues"
+  },
+  "funding": [
+    {
+      "type": "github",
+      "url": "https://github.com/sponsors/cedricdelpoux"
+    },
+    {
+      "type": "ko-fi",
+      "url": "https://ko-fi.com/cedricdelpoux"
+    },
+    {
+      "type": "thanks.dev",
+      "url": "https://thanks.dev/u/gh/cedricdelpoux"
+    },
+    {
+      "type": "paypal",
+      "url": "https://paypal.me/cedricdelpoux"
+    }
+  ],
+  "author": {
+    "name": "Cédric Delpoux",
+    "email": "cedric.delpoux@gmail.com",
+    "url": "https://cedricdelpoux.fr/en"
+  },
+  "license": "MIT",
+  "keywords": [
+    "astro-loader",
+    "astro",
+    "withastro",
+    "content-collections",
+    "ridewithgps",
+    "routes",
+    "activities",
+    "activities"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "types"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "peerDependencies": {
+    "astro": "^5.0.0 || ^6.0.0 || ^7.0.0"
+  },
+  "dependencies": {
+    "ridewithgps-sync": "^1.0.0"
+  },
+  "devDependencies": {
+    "astro": "^7.4.13"
+  },
+  "scripts": {
+    "build": "tsc",
+    "lint": "eslint . && tsc --noEmit",
+    "test": "vitest run --coverage",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm run lint && npm test"
+  }
+}
