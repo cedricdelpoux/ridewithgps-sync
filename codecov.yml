@@ -1,0 +1,28 @@
+coverage:
+  status:
+    project:
+      default:
+        informational: true
+    patch:
+      default:
+        informational: true
+
+comment:
+  layout: "condensed_header, flags"
+
+flag_management:
+  default_rules:
+    carryforward: true
+  individual_flags:
+    - name: astro-loader-ridewithgps
+      paths:
+        - packages/astro-loader-ridewithgps/
+    - name: gatsby-source-ridewithgps
+      paths:
+        - packages/gatsby-source-ridewithgps/
+    - name: next-ridewithgps
+      paths:
+        - packages/next-ridewithgps/
+    - name: ridewithgps-sync
+      paths:
+        - packages/ridewithgps-sync/
