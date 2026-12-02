@@ -1,0 +1,35 @@
+---
+import {getCollection} from "astro:content"
+
+const routes = await getCollection("routes")
+const activities = await getCollection("activities")
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ride with GPS</title>
+  </head>
+  <body>
+    <h1>Routes</h1>
+    <ul>
+      {
+        routes.map(({data}) => (
+          <li>
+            <a href={data.html_url}>{data.name}</a> ({Math.round((data.distance ?? 0) / 1000)} km)
+          </li>
+        ))
+      }
+    </ul>
+    <h1>Activities</h1>
+    <ul>
+      {
+        activities.map(({data}) => (
+          <li>
+            <a href={data.html_url}>{data.name}</a> ({Math.round((data.distance ?? 0) / 1000)} km)
+          </li>
+        ))
+      }
+    </ul>
+  </body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "astro-loader-ridewithgps-basic",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "token": "ridewithgps-sync-token"
+  },
+  "dependencies": {
+    "astro": "^7.4.13",
+    "astro-loader-ridewithgps": "file:../..",
+    "ridewithgps-sync": "file:../../../ridewithgps-sync"
+  }
+}
