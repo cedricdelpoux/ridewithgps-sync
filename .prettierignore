@@ -9,3 +9,4 @@ types
 package-lock.json
 .ridewithgps
 coverage
+.claude
